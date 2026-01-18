@@ -1,0 +1,246 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { Bottle } from '@/lib/types';
+import { getBottles, addBottle, updateBottle, deleteBottle } from '@/lib/storage';
+import BottleCard from '@/components/BottleCard';
+import BottleForm from '@/components/BottleForm';
+
+type SortOption = 'name' | 'date' | 'price' | 'proof';
+
+export default function Home() {
+  const [bottles, setBottles] = useState<Bottle[]>([]);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingBottle, setEditingBottle] = useState<Bottle | undefined>(undefined);
+  const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<SortOption>('date');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Load bottles on mount
+  useEffect(() => {
+    loadBottles();
+  }, []);
+
+  const loadBottles = () => {
+    const loadedBottles = getBottles();
+    setBottles(loadedBottles);
+  };
+
+  const handleAddBottle = (bottle: Omit<Bottle, 'id'>) => {
+    const newBottle = addBottle(bottle);
+    if (newBottle) {
+      loadBottles();
+    } else {
+      alert('Failed to add bottle. Please try again.');
+    }
+  };
+
+  const handleUpdateBottle = (bottle: Omit<Bottle, 'id'>) => {
+    if (editingBottle) {
+      const success = updateBottle(editingBottle.id, bottle);
+      if (success) {
+        loadBottles();
+        setEditingBottle(undefined);
+      } else {
+        alert('Failed to update bottle. Please try again.');
+      }
+    }
+  };
+
+  const handleDeleteBottle = (id: string) => {
+    const success = deleteBottle(id);
+    if (success) {
+      loadBottles();
+      setDeleteConfirm(null);
+    } else {
+      alert('Failed to delete bottle. Please try again.');
+    }
+  };
+
+  const handleEdit = (bottle: Bottle) => {
+    setEditingBottle(bottle);
+    setIsFormOpen(true);
+  };
+
+  const handleCloseForm = () => {
+    setIsFormOpen(false);
+    setEditingBottle(undefined);
+  };
+
+  const handleFormSubmit = (bottle: Omit<Bottle, 'id'>) => {
+    if (editingBottle) {
+      handleUpdateBottle(bottle);
+    } else {
+      handleAddBottle(bottle);
+    }
+  };
+
+  // Filter and sort bottles
+  const filteredAndSortedBottles = bottles
+    .filter((bottle) => {
+      if (!searchQuery) return true;
+      const query = searchQuery.toLowerCase();
+      return (
+        bottle.name.toLowerCase().includes(query) ||
+        bottle.distillery.toLowerCase().includes(query)
+      );
+    })
+    .sort((a, b) => {
+      switch (sortBy) {
+        case 'name':
+          return a.name.localeCompare(b.name);
+        case 'date':
+          return new Date(b.purchaseDate).getTime() - new Date(a.purchaseDate).getTime();
+        case 'price':
+          return b.retailPrice - a.retailPrice;
+        case 'proof':
+          return b.proof - a.proof;
+        default:
+          return 0;
+      }
+    });
+
+  const totalValue = bottles.reduce((sum, bottle) => sum + bottle.retailPrice, 0);
+
+  return (
+    <main className="min-h-screen bg-gradient-to-br from-whiskey-50 via-white to-whiskey-100">
+      {/* Header */}
+      <div className="bg-white shadow-sm border-b border-whiskey-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Spirits Collection</h1>
+              <p className="mt-1 text-sm text-gray-600">
+                {bottles.length} {bottles.length === 1 ? 'bottle' : 'bottles'} • Total value: ${totalValue.toFixed(2)}
+              </p>
+            </div>
+            <button
+              onClick={() => setIsFormOpen(true)}
+              className="inline-flex items-center px-4 py-2 bg-whiskey-600 text-white rounded-md hover:bg-whiskey-700 transition-colors shadow-sm"
+            >
+              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+              </svg>
+              Add Bottle
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Controls */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="flex flex-col sm:flex-row gap-4">
+          {/* Search */}
+          <div className="flex-1">
+            <input
+              type="text"
+              placeholder="Search by name or distillery..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-whiskey-500 focus:border-whiskey-500"
+            />
+          </div>
+
+          {/* Sort */}
+          <div className="sm:w-48">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-whiskey-500 focus:border-whiskey-500"
+            >
+              <option value="date">Sort by Date</option>
+              <option value="name">Sort by Name</option>
+              <option value="price">Sort by Price</option>
+              <option value="proof">Sort by Proof</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottle Grid */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+        {filteredAndSortedBottles.length === 0 ? (
+          <div className="text-center py-12">
+            <svg
+              className="mx-auto h-24 w-24 text-gray-400"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
+              />
+            </svg>
+            <h3 className="mt-4 text-lg font-medium text-gray-900">
+              {searchQuery ? 'No bottles found' : 'No bottles yet'}
+            </h3>
+            <p className="mt-2 text-sm text-gray-500">
+              {searchQuery
+                ? 'Try adjusting your search criteria'
+                : 'Get started by adding your first bottle to the collection'}
+            </p>
+            {!searchQuery && (
+              <button
+                onClick={() => setIsFormOpen(true)}
+                className="mt-6 inline-flex items-center px-4 py-2 bg-whiskey-600 text-white rounded-md hover:bg-whiskey-700 transition-colors"
+              >
+                <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                </svg>
+                Add Your First Bottle
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {filteredAndSortedBottles.map((bottle) => (
+              <BottleCard
+                key={bottle.id}
+                bottle={bottle}
+                onEdit={() => handleEdit(bottle)}
+                onDelete={() => setDeleteConfirm(bottle.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Form Modal */}
+      <BottleForm
+        isOpen={isFormOpen}
+        onClose={handleCloseForm}
+        onSubmit={handleFormSubmit}
+        bottle={editingBottle}
+      />
+
+      {/* Delete Confirmation Modal */}
+      {deleteConfirm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg max-w-md w-full p-6">
+            <h3 className="text-lg font-bold text-gray-900 mb-2">Confirm Delete</h3>
+            <p className="text-gray-600 mb-6">
+              Are you sure you want to delete this bottle? This action cannot be undone.
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setDeleteConfirm(null)}
+                className="px-4 py-2 text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleDeleteBottle(deleteConfirm)}
+                className="px-4 py-2 text-white bg-red-600 rounded-md hover:bg-red-700 transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
