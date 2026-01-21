@@ -19,6 +19,9 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
     retailPrice: '',
     proof: '',
     imageBase64: undefined as string | undefined,
+    rating: '',
+    bottleSize: '',
+    alcoholType: '',
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -32,6 +35,9 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
         retailPrice: bottle.retailPrice.toString(),
         proof: bottle.proof.toString(),
         imageBase64: bottle.imageBase64,
+        rating: bottle.rating ? bottle.rating.toString() : '',
+        bottleSize: bottle.bottleSize || '',
+        alcoholType: bottle.alcoholType || '',
       });
     } else {
       setFormData({
@@ -41,6 +47,9 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
         retailPrice: '',
         proof: '',
         imageBase64: undefined,
+        rating: '',
+        bottleSize: '',
+        alcoholType: '',
       });
     }
     setErrors({});
@@ -73,6 +82,10 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
       newErrors.purchaseDate = 'Purchase date is required';
     }
 
+    if (formData.rating && (isNaN(Number(formData.rating)) || Number(formData.rating) < 1 || Number(formData.rating) > 10)) {
+      newErrors.rating = 'Rating must be between 1 and 10';
+    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -91,6 +104,9 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
       retailPrice: Number(formData.retailPrice),
       proof: Number(formData.proof),
       imageBase64: formData.imageBase64,
+      rating: formData.rating ? Number(formData.rating) : undefined,
+      bottleSize: formData.bottleSize || undefined,
+      alcoholType: formData.alcoholType || undefined,
     });
 
     onClose();
@@ -202,6 +218,85 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
                 placeholder="e.g., 90"
               />
               {errors.proof && <p className="mt-1 text-sm text-red-600">{errors.proof}</p>}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label htmlFor="alcoholType" className="block text-sm font-medium text-gray-700 mb-1">
+                Alcohol Type
+              </label>
+              <select
+                id="alcoholType"
+                value={formData.alcoholType}
+                onChange={(e) => setFormData({ ...formData, alcoholType: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-whiskey-500 focus:border-whiskey-500"
+              >
+                <option value="">Select type...</option>
+                <option value="Bourbon">Bourbon</option>
+                <option value="Scotch">Scotch</option>
+                <option value="Rye">Rye</option>
+                <option value="Irish Whiskey">Irish Whiskey</option>
+                <option value="Canadian Whisky">Canadian Whisky</option>
+                <option value="Japanese Whisky">Japanese Whisky</option>
+                <option value="Rum">Rum</option>
+                <option value="Vodka">Vodka</option>
+                <option value="Gin">Gin</option>
+                <option value="Tequila">Tequila</option>
+                <option value="Mezcal">Mezcal</option>
+                <option value="Brandy">Brandy</option>
+                <option value="Cognac">Cognac</option>
+                <option value="Liqueur">Liqueur</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="bottleSize" className="block text-sm font-medium text-gray-700 mb-1">
+                Bottle Size
+              </label>
+              <select
+                id="bottleSize"
+                value={formData.bottleSize}
+                onChange={(e) => setFormData({ ...formData, bottleSize: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-whiskey-500 focus:border-whiskey-500"
+              >
+                <option value="">Select size...</option>
+                <option value="50ml">50ml (Miniature)</option>
+                <option value="200ml">200ml</option>
+                <option value="375ml">375ml (Half Bottle)</option>
+                <option value="500ml">500ml</option>
+                <option value="750ml">750ml (Standard)</option>
+                <option value="1L">1L</option>
+                <option value="1.75L">1.75L (Handle)</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="rating" className="block text-sm font-medium text-gray-700 mb-1">
+                Rating (1-10)
+              </label>
+              <select
+                id="rating"
+                value={formData.rating}
+                onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
+                className={`w-full px-3 py-2 border rounded-md shadow-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-whiskey-500 focus:border-whiskey-500 ${
+                  errors.rating ? 'border-red-500' : 'border-gray-300'
+                }`}
+              >
+                <option value="">Not rated</option>
+                <option value="1">1 - Poor</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5 - Average</option>
+                <option value="6">6</option>
+                <option value="7">7</option>
+                <option value="8">8</option>
+                <option value="9">9</option>
+                <option value="10">10 - Excellent</option>
+              </select>
+              {errors.rating && <p className="mt-1 text-sm text-red-600">{errors.rating}</p>}
             </div>
           </div>
 

@@ -61,6 +61,18 @@ export default function BottleCard({ bottle, onEdit, onDelete }: BottleCardProps
         </p>
 
         <div className="space-y-2 mb-4">
+          {bottle.alcoholType && (
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-gray-500">Type:</span>
+              <span className="font-semibold text-gray-900">{bottle.alcoholType}</span>
+            </div>
+          )}
+          {bottle.bottleSize && (
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-gray-500">Size:</span>
+              <span className="font-semibold text-gray-900">{bottle.bottleSize}</span>
+            </div>
+          )}
           <div className="flex justify-between items-center text-sm">
             <span className="text-gray-500">Proof:</span>
             <span className="font-semibold text-gray-900">{bottle.proof}°</span>
@@ -73,6 +85,12 @@ export default function BottleCard({ bottle, onEdit, onDelete }: BottleCardProps
             <span className="text-gray-500">Purchased:</span>
             <span className="font-medium text-gray-700">{formatDate(bottle.purchaseDate)}</span>
           </div>
+          {bottle.rating && (
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-gray-500">Rating:</span>
+              <span className="font-semibold text-whiskey-600">{bottle.rating}/10 ⭐</span>
+            </div>
+          )}
         </div>
 
         {/* Action Buttons */}
