@@ -175,17 +175,31 @@ export async function getFollowing(userId: string): Promise<Profile[]> {
   const supabase = createClient();
 
   try {
-    const { data, error } = await (supabase
+    // First, get the list of user IDs being followed
+    const { data: follows, error: followsError } = await (supabase
       .from('follows') as any)
-      .select('following_id, profiles!follows_following_id_fkey(*)')
+      .select('following_id')
       .eq('follower_id', userId);
 
-    if (error) {
-      console.error('Error getting following:', error);
+    if (followsError || !follows || follows.length === 0) {
+      console.log('No following users or error:', followsError);
       return [];
     }
 
-    return (data || []).map((item: any) => item.profiles);
+    const followingIds = follows.map((f: any) => f.following_id);
+
+    // Fetch profiles separately to avoid join issues
+    const { data: profiles, error: profilesError } = await (supabase
+      .from('profiles') as any)
+      .select('*')
+      .in('id', followingIds);
+
+    if (profilesError) {
+      console.error('Error getting following profiles:', profilesError);
+      return [];
+    }
+
+    return profiles || [];
   } catch (error) {
     console.error('Error getting following:', error);
     return [];
@@ -199,17 +213,31 @@ export async function getFollowers(userId: string): Promise<Profile[]> {
   const supabase = createClient();
 
   try {
-    const { data, error } = await (supabase
+    // First, get the list of follower user IDs
+    const { data: follows, error: followsError } = await (supabase
       .from('follows') as any)
-      .select('follower_id, profiles!follows_follower_id_fkey(*)')
+      .select('follower_id')
       .eq('following_id', userId);
 
-    if (error) {
-      console.error('Error getting followers:', error);
+    if (followsError || !follows || follows.length === 0) {
+      console.log('No followers or error:', followsError);
       return [];
     }
 
-    return (data || []).map((item: any) => item.profiles);
+    const followerIds = follows.map((f: any) => f.follower_id);
+
+    // Fetch profiles separately to avoid join issues
+    const { data: profiles, error: profilesError } = await (supabase
+      .from('profiles') as any)
+      .select('*')
+      .in('id', followerIds);
+
+    if (profilesError) {
+      console.error('Error getting follower profiles:', profilesError);
+      return [];
+    }
+
+    return profiles || [];
   } catch (error) {
     console.error('Error getting followers:', error);
     return [];

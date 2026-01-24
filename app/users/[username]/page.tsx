@@ -126,20 +126,26 @@ export default function UserProfilePage() {
                     {bottles.length === 1 ? 'bottle' : 'bottles'}
                   </span>
                 </div>
-                <div>
+                <button
+                  onClick={() => router.push(`/users/${username}/following`)}
+                  className="hover:text-whiskey-600 transition-colors cursor-pointer hover:underline"
+                >
                   <span className="font-bold text-gray-900">
                     {followCounts.followingCount}
                   </span>
                   <span className="text-gray-600 ml-1">following</span>
-                </div>
-                <div>
+                </button>
+                <button
+                  onClick={() => router.push(`/users/${username}/followers`)}
+                  className="hover:text-whiskey-600 transition-colors cursor-pointer hover:underline"
+                >
                   <span className="font-bold text-gray-900">
                     {followCounts.followerCount}
                   </span>
                   <span className="text-gray-600 ml-1">
                     {followCounts.followerCount === 1 ? 'follower' : 'followers'}
                   </span>
-                </div>
+                </button>
                 {bottles.length > 0 && (
                   <>
                     <span className="text-gray-400">•</span>
