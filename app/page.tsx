@@ -149,11 +149,19 @@ export default function Home() {
                 {profile && (
                   <>
                     <span>•</span>
-                    <span className="font-medium">{followCounts.followingCount} following</span>
+                    <button
+                      onClick={() => router.push(`/users/${profile.username}/following`)}
+                      className="font-medium hover:text-whiskey-600 transition-colors cursor-pointer hover:underline"
+                    >
+                      {followCounts.followingCount} following
+                    </button>
                     <span>•</span>
-                    <span className="font-medium">
+                    <button
+                      onClick={() => router.push(`/users/${profile.username}/followers`)}
+                      className="font-medium hover:text-whiskey-600 transition-colors cursor-pointer hover:underline"
+                    >
                       {followCounts.followerCount} {followCounts.followerCount === 1 ? 'follower' : 'followers'}
-                    </span>
+                    </button>
                   </>
                 )}
               </div>
