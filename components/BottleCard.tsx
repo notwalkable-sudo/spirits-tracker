@@ -2,19 +2,18 @@
 
 import React from 'react';
 import { Bottle } from '@/lib/types';
+import { formatDateForDisplay } from '@/lib/utils';
 
 interface BottleCardProps {
   bottle: Bottle;
   onEdit: () => void;
   onDelete: () => void;
+  onAddToCollection?: () => void;
+  onViewReviews?: () => void;
+  readOnly?: boolean;
 }
 
-export default function BottleCard({ bottle, onEdit, onDelete }: BottleCardProps) {
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-  };
-
+export default function BottleCard({ bottle, onEdit, onDelete, onAddToCollection, onViewReviews, readOnly = false }: BottleCardProps) {
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -83,7 +82,7 @@ export default function BottleCard({ bottle, onEdit, onDelete }: BottleCardProps
           </div>
           <div className="flex justify-between items-center text-sm">
             <span className="text-gray-500">Purchased:</span>
-            <span className="font-medium text-gray-700">{formatDate(bottle.purchaseDate)}</span>
+            <span className="font-medium text-gray-700">{formatDateForDisplay(bottle.purchaseDate)}</span>
           </div>
           {bottle.rating && (
             <div className="flex justify-between items-center text-sm">
@@ -94,19 +93,51 @@ export default function BottleCard({ bottle, onEdit, onDelete }: BottleCardProps
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-2 pt-3 border-t border-gray-200">
-          <button
-            onClick={onEdit}
-            className="flex-1 px-3 py-2 text-sm font-medium text-whiskey-700 bg-whiskey-50 rounded-md hover:bg-whiskey-100 transition-colors"
-          >
-            Edit
-          </button>
-          <button
-            onClick={onDelete}
-            className="flex-1 px-3 py-2 text-sm font-medium text-red-700 bg-red-50 rounded-md hover:bg-red-100 transition-colors"
-          >
-            Delete
-          </button>
+        <div className="space-y-2 pt-3 border-t border-gray-200">
+          {/* View Reviews - always visible */}
+          {onViewReviews && (
+            <button
+              onClick={onViewReviews}
+              className="w-full px-3 py-2 text-sm font-medium text-purple-700 bg-purple-50 rounded-md hover:bg-purple-100 transition-colors flex items-center justify-center gap-1"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              View Reviews
+            </button>
+          )}
+
+          {/* Edit/Delete buttons - only for own bottles */}
+          {!readOnly && (
+            <>
+              {onAddToCollection && (
+                <button
+                  onClick={onAddToCollection}
+                  className="w-full px-3 py-2 text-sm font-medium text-blue-700 bg-blue-50 rounded-md hover:bg-blue-100 transition-colors flex items-center justify-center gap-1"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                  </svg>
+                  Add to Collection
+                </button>
+              )}
+              <div className="flex gap-2">
+                <button
+                  onClick={onEdit}
+                  className="flex-1 px-3 py-2 text-sm font-medium text-whiskey-700 bg-whiskey-50 rounded-md hover:bg-whiskey-100 transition-colors"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={onDelete}
+                  className="flex-1 px-3 py-2 text-sm font-medium text-red-700 bg-red-50 rounded-md hover:bg-red-100 transition-colors"
+                >
+                  Delete
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect, FormEvent } from 'react';
 import { Bottle } from '@/lib/types';
+import { formatDateForInput } from '@/lib/utils';
 import ImageUpload from './ImageUpload';
 
 interface BottleFormProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (bottle: Omit<Bottle, 'id'>) => void;
+  onSubmit: (bottle: Omit<Bottle, 'id'>, imageFile?: File) => void;
   bottle?: Bottle;
 }
 
@@ -24,6 +25,7 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
     alcoholType: '',
   });
 
+  const [imageFile, setImageFile] = useState<File | undefined>(undefined);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
       setFormData({
         name: bottle.name,
         distillery: bottle.distillery,
-        purchaseDate: bottle.purchaseDate.split('T')[0],
+        purchaseDate: formatDateForInput(bottle.purchaseDate),
         retailPrice: bottle.retailPrice.toString(),
         proof: bottle.proof.toString(),
         imageBase64: bottle.imageBase64,
@@ -39,11 +41,12 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
         bottleSize: bottle.bottleSize || '',
         alcoholType: bottle.alcoholType || '',
       });
+      setImageFile(undefined); // Clear file when editing (using existing URL)
     } else {
       setFormData({
         name: '',
         distillery: '',
-        purchaseDate: new Date().toISOString().split('T')[0],
+        purchaseDate: formatDateForInput(new Date().toISOString()),
         retailPrice: '',
         proof: '',
         imageBase64: undefined,
@@ -51,6 +54,7 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
         bottleSize: '',
         alcoholType: '',
       });
+      setImageFile(undefined);
     }
     setErrors({});
   }, [bottle, isOpen]);
@@ -97,17 +101,20 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
       return;
     }
 
-    onSubmit({
-      name: formData.name.trim(),
-      distillery: formData.distillery.trim(),
-      purchaseDate: formData.purchaseDate,
-      retailPrice: Number(formData.retailPrice),
-      proof: Number(formData.proof),
-      imageBase64: formData.imageBase64,
-      rating: formData.rating ? Number(formData.rating) : undefined,
-      bottleSize: formData.bottleSize || undefined,
-      alcoholType: formData.alcoholType || undefined,
-    });
+    onSubmit(
+      {
+        name: formData.name.trim(),
+        distillery: formData.distillery.trim(),
+        purchaseDate: formData.purchaseDate,
+        retailPrice: Number(formData.retailPrice),
+        proof: Number(formData.proof),
+        imageBase64: formData.imageBase64,
+        rating: formData.rating ? Number(formData.rating) : undefined,
+        bottleSize: formData.bottleSize || undefined,
+        alcoholType: formData.alcoholType || undefined,
+      },
+      imageFile
+    );
 
     onClose();
   };
@@ -302,7 +309,10 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
 
           <ImageUpload
             value={formData.imageBase64}
-            onChange={(base64) => setFormData({ ...formData, imageBase64: base64 })}
+            onChange={(file, previewUrl) => {
+              setImageFile(file);
+              setFormData({ ...formData, imageBase64: previewUrl });
+            }}
           />
 
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">

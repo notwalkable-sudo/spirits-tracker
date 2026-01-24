@@ -1,16 +1,23 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { Bottle } from '@/lib/types';
-import { getBottles, addBottle, updateBottle, deleteBottle } from '@/lib/storage';
+import { getUserBottles, addBottle as addBottleToSupabase, updateBottle as updateBottleInSupabase, deleteBottle as deleteBottleFromSupabase } from '@/lib/supabase/bottles';
+import { getFollowCounts } from '@/lib/supabase/users';
+import { useAuth } from '@/contexts/AuthContext';
 import BottleCard from '@/components/BottleCard';
 import BottleForm from '@/components/BottleForm';
 import Dashboard from '@/components/Dashboard';
+import MigrationPrompt from '@/components/MigrationPrompt';
+import CollectionSelector from '@/components/CollectionSelector';
 
 type SortOption = 'name' | 'date' | 'price' | 'proof';
 type ViewMode = 'dashboard' | 'collection';
 
 export default function Home() {
+  const router = useRouter();
+  const { user, profile } = useAuth();
   const [bottles, setBottles] = useState<Bottle[]>([]);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingBottle, setEditingBottle] = useState<Bottle | undefined>(undefined);
@@ -18,19 +25,37 @@ export default function Home() {
   const [sortBy, setSortBy] = useState<SortOption>('date');
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('dashboard');
+  const [loading, setLoading] = useState(true);
+  const [followCounts, setFollowCounts] = useState({
+    followerCount: 0,
+    followingCount: 0,
+  });
+  const [selectedBottleForCollection, setSelectedBottleForCollection] = useState<string | null>(null);
 
-  // Load bottles on mount
-  useEffect(() => {
-    loadBottles();
-  }, []);
+  const loadBottles = useCallback(async () => {
+    if (!user) return;
 
-  const loadBottles = () => {
-    const loadedBottles = getBottles();
+    setLoading(true);
+    const [loadedBottles, counts] = await Promise.all([
+      getUserBottles(user.id),
+      getFollowCounts(user.id),
+    ]);
     setBottles(loadedBottles);
-  };
+    setFollowCounts(counts);
+    setLoading(false);
+  }, [user]);
 
-  const handleAddBottle = (bottle: Omit<Bottle, 'id'>) => {
-    const newBottle = addBottle(bottle);
+  // Load bottles when user is available
+  useEffect(() => {
+    if (user) {
+      loadBottles();
+    }
+  }, [user, loadBottles]);
+
+  const handleAddBottle = async (bottle: Omit<Bottle, 'id'>, imageFile?: File) => {
+    if (!user) return;
+
+    const newBottle = await addBottleToSupabase(user.id, bottle, imageFile);
     if (newBottle) {
       loadBottles();
     } else {
@@ -38,20 +63,22 @@ export default function Home() {
     }
   };
 
-  const handleUpdateBottle = (bottle: Omit<Bottle, 'id'>) => {
-    if (editingBottle) {
-      const success = updateBottle(editingBottle.id, bottle);
-      if (success) {
-        loadBottles();
-        setEditingBottle(undefined);
-      } else {
-        alert('Failed to update bottle. Please try again.');
-      }
+  const handleUpdateBottle = async (bottle: Omit<Bottle, 'id'>, imageFile?: File) => {
+    if (!user || !editingBottle) return;
+
+    const success = await updateBottleInSupabase(user.id, editingBottle.id, bottle, imageFile);
+    if (success) {
+      loadBottles();
+      setEditingBottle(undefined);
+    } else {
+      alert('Failed to update bottle. Please try again.');
     }
   };
 
-  const handleDeleteBottle = (id: string) => {
-    const success = deleteBottle(id);
+  const handleDeleteBottle = async (id: string) => {
+    if (!user) return;
+
+    const success = await deleteBottleFromSupabase(user.id, id);
     if (success) {
       loadBottles();
       setDeleteConfirm(null);
@@ -70,11 +97,11 @@ export default function Home() {
     setEditingBottle(undefined);
   };
 
-  const handleFormSubmit = (bottle: Omit<Bottle, 'id'>) => {
+  const handleFormSubmit = (bottle: Omit<Bottle, 'id'>, imageFile?: File) => {
     if (editingBottle) {
-      handleUpdateBottle(bottle);
+      handleUpdateBottle(bottle, imageFile);
     } else {
-      handleAddBottle(bottle);
+      handleAddBottle(bottle, imageFile);
     }
   };
 
@@ -112,14 +139,28 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Spirits Collection</h1>
-              <p className="mt-1 text-sm text-gray-600">
-                {bottles.length} {bottles.length === 1 ? 'bottle' : 'bottles'} • Total value: ${totalValue.toFixed(2)}
-              </p>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">My Collection</h1>
+              <div className="flex items-center gap-4 text-sm text-gray-600 flex-wrap">
+                <span>
+                  {bottles.length} {bottles.length === 1 ? 'bottle' : 'bottles'}
+                </span>
+                <span>•</span>
+                <span>Total value: ${totalValue.toFixed(2)}</span>
+                {profile && (
+                  <>
+                    <span>•</span>
+                    <span className="font-medium">{followCounts.followingCount} following</span>
+                    <span>•</span>
+                    <span className="font-medium">
+                      {followCounts.followerCount} {followCounts.followerCount === 1 ? 'follower' : 'followers'}
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
             <button
               onClick={() => setIsFormOpen(true)}
-              className="inline-flex items-center px-4 py-2 bg-whiskey-600 text-white rounded-md hover:bg-whiskey-700 transition-colors shadow-sm"
+              className="inline-flex items-center px-6 py-3 bg-whiskey-600 text-white rounded-md hover:bg-whiskey-700 transition-colors shadow-sm font-medium"
             >
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -172,7 +213,14 @@ export default function Home() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {viewMode === 'dashboard' ? (
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="text-center">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-whiskey-600 mx-auto"></div>
+              <p className="mt-4 text-gray-600">Loading your collection...</p>
+            </div>
+          </div>
+        ) : viewMode === 'dashboard' ? (
           <Dashboard bottles={bottles} />
         ) : (
           <>
@@ -248,6 +296,8 @@ export default function Home() {
                     bottle={bottle}
                     onEdit={() => handleEdit(bottle)}
                     onDelete={() => setDeleteConfirm(bottle.id)}
+                    onAddToCollection={() => setSelectedBottleForCollection(bottle.id)}
+                    onViewReviews={() => router.push(`/bottles/${bottle.id}`)}
                   />
                 ))}
               </div>
@@ -288,6 +338,17 @@ export default function Home() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Migration Prompt */}
+      <MigrationPrompt />
+
+      {/* Collection Selector Modal */}
+      {selectedBottleForCollection && (
+        <CollectionSelector
+          bottleId={selectedBottleForCollection}
+          onClose={() => setSelectedBottleForCollection(null)}
+        />
       )}
     </main>
   );

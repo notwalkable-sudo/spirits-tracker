@@ -1,17 +1,23 @@
 'use client';
 
-import React, { useState, useRef, ChangeEvent, DragEvent } from 'react';
+import React, { useState, useRef, ChangeEvent, DragEvent, useEffect } from 'react';
 
 interface ImageUploadProps {
-  value?: string;
-  onChange: (base64: string | undefined) => void;
+  value?: string; // Can be Base64 or URL
+  onChange: (file: File | undefined, previewUrl?: string) => void;
 }
 
 export default function ImageUpload({ value, onChange }: ImageUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | undefined>(value);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const resizeImage = (file: File): Promise<string> => {
+  // Update preview when value changes (for edit mode)
+  useEffect(() => {
+    setPreviewUrl(value);
+  }, [value]);
+
+  const resizeImage = (file: File): Promise<File> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
 
@@ -41,8 +47,26 @@ export default function ImageUpload({ value, onChange }: ImageUploadProps) {
 
           // Draw and compress
           ctx.drawImage(img, 0, 0, width, height);
-          const base64 = canvas.toDataURL('image/jpeg', 0.85);
-          resolve(base64);
+
+          // Convert canvas to Blob
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                reject(new Error('Failed to create blob'));
+                return;
+              }
+
+              // Create a File from the Blob
+              const resizedFile = new File([blob], file.name, {
+                type: 'image/jpeg',
+                lastModified: Date.now(),
+              });
+
+              resolve(resizedFile);
+            },
+            'image/jpeg',
+            0.85
+          );
         };
 
         img.onerror = () => reject(new Error('Failed to load image'));
@@ -66,8 +90,15 @@ export default function ImageUpload({ value, onChange }: ImageUploadProps) {
     }
 
     try {
-      const base64 = await resizeImage(file);
-      onChange(base64);
+      // Resize and compress the image
+      const resizedFile = await resizeImage(file);
+
+      // Create preview URL
+      const preview = URL.createObjectURL(resizedFile);
+      setPreviewUrl(preview);
+
+      // Pass the File object to parent
+      onChange(resizedFile, preview);
     } catch (error) {
       console.error('Error processing image:', error);
       alert('Failed to process image');
@@ -102,7 +133,14 @@ export default function ImageUpload({ value, onChange }: ImageUploadProps) {
   };
 
   const handleRemove = () => {
+    // Revoke object URL to free memory
+    if (previewUrl && previewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(previewUrl);
+    }
+
+    setPreviewUrl(undefined);
     onChange(undefined);
+
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -114,10 +152,10 @@ export default function ImageUpload({ value, onChange }: ImageUploadProps) {
         Bottle Image
       </label>
 
-      {value ? (
+      {previewUrl ? (
         <div className="relative">
           <img
-            src={value}
+            src={previewUrl}
             alt="Bottle preview"
             className="w-full h-48 object-cover rounded-lg border-2 border-gray-300"
           />
