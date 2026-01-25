@@ -278,3 +278,106 @@ export async function getFollowCounts(userId: string): Promise<{
     };
   }
 }
+
+/**
+ * Upload avatar image to Supabase Storage
+ */
+async function uploadAvatar(
+  userId: string,
+  file: File
+): Promise<string | null> {
+  const supabase = createClient();
+
+  try {
+    // Create a unique filename
+    const ext = file.name.split('.').pop() || 'jpg';
+    const filename = `${userId}/avatar.${ext}`;
+
+    // Upload to Supabase Storage
+    const { error: uploadError } = await supabase.storage
+      .from('bottle-images')
+      .upload(filename, file, {
+        contentType: file.type,
+        upsert: true, // Overwrite if exists
+      });
+
+    if (uploadError) {
+      console.error('Upload error:', uploadError);
+      return null;
+    }
+
+    // Get public URL
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from('bottle-images').getPublicUrl(filename);
+
+    return publicUrl;
+  } catch (error) {
+    console.error('Error uploading avatar:', error);
+    return null;
+  }
+}
+
+/**
+ * Update user profile
+ */
+export async function updateProfile(
+  userId: string,
+  updates: {
+    username?: string;
+    bio?: string;
+  },
+  avatarFile?: File
+): Promise<{ success: boolean; error?: string }> {
+  const supabase = createClient();
+
+  try {
+    // Upload avatar if provided
+    let avatarUrl: string | null = null;
+    if (avatarFile) {
+      avatarUrl = await uploadAvatar(userId, avatarFile);
+      if (!avatarUrl) {
+        return { success: false, error: 'Failed to upload avatar' };
+      }
+    }
+
+    // Check if username is being changed and if it's already taken
+    if (updates.username) {
+      const { data: existingUser } = await (supabase
+        .from('profiles') as any)
+        .select('id')
+        .eq('username', updates.username)
+        .neq('id', userId)
+        .single();
+
+      if (existingUser) {
+        return { success: false, error: 'Username is already taken' };
+      }
+    }
+
+    // Prepare update data
+    const updateData: any = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (updates.username) updateData.username = updates.username;
+    if (updates.bio !== undefined) updateData.bio = updates.bio;
+    if (avatarUrl) updateData.avatar_url = avatarUrl;
+
+    // Update profile in database
+    const { error } = await (supabase
+      .from('profiles') as any)
+      .update(updateData)
+      .eq('id', userId);
+
+    if (error) {
+      console.error('Error updating profile:', error);
+      return { success: false, error: 'Failed to update profile' };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error updating profile:', error);
+    return { success: false, error: 'An unexpected error occurred' };
+  }
+}
