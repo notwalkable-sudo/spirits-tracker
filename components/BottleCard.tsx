@@ -24,12 +24,12 @@ export default function BottleCard({ bottle, onEdit, onDelete, onAddToCollection
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300">
       {/* Image */}
-      <div className="relative h-48 bg-gradient-to-br from-whiskey-100 to-whiskey-200">
+      <div className="relative h-48 bg-white">
         {bottle.imageBase64 ? (
           <img
             src={bottle.imageBase64}
             alt={bottle.name}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain p-2"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
