@@ -95,27 +95,27 @@ export default function AdminBottlesPage() {
   }
 
   async function handleImageUpload(file: File) {
-    if (!file) return;
+    if (!file || !user) return;
 
     setUploading(true);
     try {
       const supabase = createClient();
 
-      // Create unique filename
-      const fileExt = file.name.split('.').pop();
-      const fileName = `template-images/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      // Create unique filename in user's folder (matches existing pattern)
+      const fileExt = file.name.split('.').pop() || 'jpg';
+      const fileName = `${user.id}/templates/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
       // Upload to Supabase Storage
       const { error: uploadError } = await supabase.storage
         .from('bottle-images')
         .upload(fileName, file, {
           contentType: file.type,
-          upsert: false,
+          upsert: true,
         });
 
       if (uploadError) {
         console.error('Upload error:', uploadError);
-        alert('Failed to upload image');
+        alert(`Failed to upload image: ${uploadError.message}`);
         return;
       }
 
