@@ -140,3 +140,169 @@ export async function getBottleTemplateById(
     return null;
   }
 }
+
+// ============================================================================
+// ADMIN OPERATIONS
+// ============================================================================
+
+/**
+ * Get all bottle templates (admin only)
+ * @param limit - Maximum number of results (default 100)
+ * @param offset - Number of records to skip (default 0)
+ * @returns Array of all bottle templates
+ */
+export async function getAllBottleTemplates(
+  limit: number = 100,
+  offset: number = 0
+): Promise<{ templates: BottleTemplate[]; total: number }> {
+  const supabase = createClient();
+
+  try {
+    // Get total count
+    const { count } = await (supabase
+      .from('bottle_templates') as any)
+      .select('*', { count: 'exact', head: true });
+
+    // Get paginated data
+    const { data, error } = await (supabase
+      .from('bottle_templates') as any)
+      .select('*')
+      .order('name', { ascending: true })
+      .range(offset, offset + limit - 1);
+
+    if (error) {
+      console.error('Error fetching all bottle templates:', error);
+      return { templates: [], total: 0 };
+    }
+
+    const templates = (data || []).map((template: any) => ({
+      id: template.id,
+      name: template.name,
+      distillery: template.distillery,
+      alcohol_type: template.alcohol_type,
+      proof: template.proof,
+      bottle_size: template.bottle_size,
+      suggested_price: template.suggested_price,
+      image_url: template.image_url,
+      description: template.description,
+    }));
+
+    return { templates, total: count || 0 };
+  } catch (error) {
+    console.error('Error fetching all bottle templates:', error);
+    return { templates: [], total: 0 };
+  }
+}
+
+/**
+ * Add a new bottle template (admin only)
+ * @param template - Bottle template data (without id)
+ * @returns The created bottle template or null if failed
+ */
+export async function addBottleTemplate(
+  template: Omit<BottleTemplate, 'id'>
+): Promise<BottleTemplate | null> {
+  const supabase = createClient();
+
+  try {
+    const { data, error } = await (supabase
+      .from('bottle_templates') as any)
+      .insert({
+        name: template.name,
+        distillery: template.distillery,
+        alcohol_type: template.alcohol_type,
+        proof: template.proof,
+        bottle_size: template.bottle_size,
+        suggested_price: template.suggested_price,
+        image_url: template.image_url,
+        description: template.description,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error adding bottle template:', error);
+      return null;
+    }
+
+    return {
+      id: data.id,
+      name: data.name,
+      distillery: data.distillery,
+      alcohol_type: data.alcohol_type,
+      proof: data.proof,
+      bottle_size: data.bottle_size,
+      suggested_price: data.suggested_price,
+      image_url: data.image_url,
+      description: data.description,
+    };
+  } catch (error) {
+    console.error('Error adding bottle template:', error);
+    return null;
+  }
+}
+
+/**
+ * Update an existing bottle template (admin only)
+ * @param templateId - UUID of the template to update
+ * @param updates - Fields to update
+ * @returns True if successful, false otherwise
+ */
+export async function updateBottleTemplate(
+  templateId: string,
+  updates: Partial<Omit<BottleTemplate, 'id'>>
+): Promise<boolean> {
+  const supabase = createClient();
+
+  try {
+    const { error } = await (supabase
+      .from('bottle_templates') as any)
+      .update({
+        name: updates.name,
+        distillery: updates.distillery,
+        alcohol_type: updates.alcohol_type,
+        proof: updates.proof,
+        bottle_size: updates.bottle_size,
+        suggested_price: updates.suggested_price,
+        image_url: updates.image_url,
+        description: updates.description,
+      })
+      .eq('id', templateId);
+
+    if (error) {
+      console.error('Error updating bottle template:', error);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error('Error updating bottle template:', error);
+    return false;
+  }
+}
+
+/**
+ * Delete a bottle template (admin only)
+ * @param templateId - UUID of the template to delete
+ * @returns True if successful, false otherwise
+ */
+export async function deleteBottleTemplate(templateId: string): Promise<boolean> {
+  const supabase = createClient();
+
+  try {
+    const { error } = await supabase
+      .from('bottle_templates')
+      .delete()
+      .eq('id', templateId);
+
+    if (error) {
+      console.error('Error deleting bottle template:', error);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error('Error deleting bottle template:', error);
+    return false;
+  }
+}

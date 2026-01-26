@@ -17,6 +17,7 @@
 - `20260126_create_bottle_templates_table.sql` - Creates the bottle_templates table for searchable spirits database
 - `20260126_seed_bottle_templates.sql` - Seeds 50+ popular bottles into the templates database
 - `20260126_seed_additional_bottle_templates.sql` - Adds 95+ more bottles across all categories (150+ total)
+- `20260126_add_admin_rls_policies.sql` - Adds RLS policies to allow authenticated users to manage bottle templates via admin interface
 
 ## Verification
 
