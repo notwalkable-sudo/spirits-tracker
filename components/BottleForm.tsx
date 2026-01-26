@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, FormEvent } from 'react';
-import { Bottle } from '@/lib/types';
+import React, { useState, useEffect, FormEvent, useRef } from 'react';
+import { Bottle, BottleTemplate } from '@/lib/types';
 import { formatDateForInput } from '@/lib/utils';
 import ImageUpload from './ImageUpload';
+import { searchBottleTemplates } from '@/lib/supabase/bottle-templates';
 
 interface BottleFormProps {
   isOpen: boolean;
@@ -27,6 +28,14 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
 
   const [imageFile, setImageFile] = useState<File | undefined>(undefined);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<BottleTemplate[]>([]);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const searchDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (bottle) {
@@ -57,7 +66,87 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
       setImageFile(undefined);
     }
     setErrors({});
+    setSearchQuery('');
+    setSearchResults([]);
+    setShowSearchResults(false);
   }, [bottle, isOpen]);
+
+  // Debounced search effect
+  useEffect(() => {
+    // Clear previous timeout
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    // Don't search if query is too short
+    if (searchQuery.trim().length < 2) {
+      setSearchResults([]);
+      setShowSearchResults(false);
+      setIsSearching(false);
+      return;
+    }
+
+    // Set searching state
+    setIsSearching(true);
+
+    // Debounce search by 300ms
+    searchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const results = await searchBottleTemplates(searchQuery);
+        setSearchResults(results);
+        setShowSearchResults(results.length > 0 || searchQuery.trim().length >= 2);
+      } catch (error) {
+        console.error('Search error:', error);
+        setSearchResults([]);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+
+    // Cleanup timeout on unmount
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, [searchQuery]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (searchDropdownRef.current && !searchDropdownRef.current.contains(event.target as Node)) {
+        setShowSearchResults(false);
+      }
+    }
+
+    if (showSearchResults) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }
+  }, [showSearchResults]);
+
+  // Handle selecting a bottle template from search results
+  const handleSelectTemplate = (template: BottleTemplate) => {
+    setFormData({
+      name: template.name,
+      distillery: template.distillery,
+      alcoholType: template.alcohol_type || '',
+      proof: template.proof?.toString() || '',
+      bottleSize: template.bottle_size || '',
+      retailPrice: template.suggested_price?.toString() || '',
+      imageBase64: template.image_url,
+      // Keep current date and no rating
+      purchaseDate: formData.purchaseDate,
+      rating: '',
+    });
+
+    // Clear search
+    setSearchQuery('');
+    setShowSearchResults(false);
+    setSearchResults([]);
+  };
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -138,6 +227,132 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
             </svg>
           </button>
         </div>
+
+        {/* Search Database Section - Only show when adding new bottle */}
+        {!bottle && (
+          <div className="px-6 pt-6 pb-0">
+            <div className="relative" ref={searchDropdownRef}>
+              <label htmlFor="bottleSearch" className="block text-sm font-medium text-gray-700 mb-2">
+                Search Database
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <svg
+                    className="h-5 w-5 text-gray-400"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                    />
+                  </svg>
+                </div>
+                <input
+                  type="text"
+                  id="bottleSearch"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => {
+                    if (searchResults.length > 0) {
+                      setShowSearchResults(true);
+                    }
+                  }}
+                  className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-whiskey-500 focus:border-whiskey-500"
+                  placeholder="Search for a bottle (e.g., Buffalo Trace, Maker's Mark)..."
+                  autoComplete="off"
+                />
+                {isSearching && (
+                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                    <svg
+                      className="animate-spin h-5 w-5 text-whiskey-600"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      ></circle>
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      ></path>
+                    </svg>
+                  </div>
+                )}
+              </div>
+
+              {/* Search Results Dropdown */}
+              {showSearchResults && (
+                <div className="absolute z-10 mt-1 w-full bg-white border border-gray-300 rounded-md shadow-lg max-h-60 overflow-y-auto">
+                  {searchResults.length > 0 ? (
+                    <ul className="py-1">
+                      {searchResults.map((template) => (
+                        <li key={template.id}>
+                          <button
+                            type="button"
+                            onClick={() => handleSelectTemplate(template)}
+                            className="w-full px-4 py-2 text-left hover:bg-whiskey-50 transition-colors focus:outline-none focus:bg-whiskey-50"
+                          >
+                            <div className="flex items-center gap-3">
+                              {template.image_url && (
+                                <img
+                                  src={template.image_url}
+                                  alt={template.name}
+                                  className="w-10 h-10 object-cover rounded"
+                                  onError={(e) => {
+                                    (e.target as HTMLImageElement).style.display = 'none';
+                                  }}
+                                />
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <div className="text-sm font-medium text-gray-900 truncate">
+                                  {template.name}
+                                </div>
+                                <div className="text-xs text-gray-500 flex items-center gap-2">
+                                  <span>{template.distillery}</span>
+                                  {template.alcohol_type && (
+                                    <>
+                                      <span>•</span>
+                                      <span>{template.alcohol_type}</span>
+                                    </>
+                                  )}
+                                  {template.proof && (
+                                    <>
+                                      <span>•</span>
+                                      <span>{template.proof} proof</span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : searchQuery.trim().length >= 2 && !isSearching ? (
+                    <div className="px-4 py-3 text-sm text-gray-500">
+                      No bottles found. Fill in the form manually below.
+                    </div>
+                  ) : null}
+                </div>
+              )}
+            </div>
+
+            <p className="mt-2 text-xs text-gray-500">
+              Can't find your bottle? Fill in the form manually below.
+            </p>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           <div>

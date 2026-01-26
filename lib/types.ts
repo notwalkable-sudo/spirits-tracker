@@ -92,6 +92,22 @@ export interface CollectionWithBottles extends Collection {
 }
 
 // ============================================================================
+// BOTTLE TEMPLATE TYPES (Reference database for search)
+// ============================================================================
+
+export interface BottleTemplate {
+  id: string;
+  name: string;
+  distillery: string;
+  alcohol_type?: string;
+  proof?: number;
+  bottle_size?: string;
+  suggested_price?: number;
+  image_url?: string;
+  description?: string;
+}
+
+// ============================================================================
 // ACTIVITY FEED TYPES
 // ============================================================================
 

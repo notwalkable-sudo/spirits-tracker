@@ -14,17 +14,34 @@
 ### Migration Files
 
 - `20260124_create_posts_table.sql` - Creates the posts table for user text posts in the activity feed
+- `20260126_create_bottle_templates_table.sql` - Creates the bottle_templates table for searchable spirits database
+- `20260126_seed_bottle_templates.sql` - Seeds 50+ popular bottles into the templates database
 
 ## Verification
 
-After running the migration, verify it was successful:
+After running the migrations, verify they were successful:
 
+### Posts Table
 ```sql
 -- Check if posts table exists
 SELECT * FROM posts LIMIT 1;
 
 -- Verify RLS policies are enabled
 SELECT tablename, policyname FROM pg_policies WHERE tablename = 'posts';
+```
+
+### Bottle Templates
+```sql
+-- Check if bottle_templates table exists and has data
+SELECT COUNT(*) FROM bottle_templates;
+
+-- Test full-text search
+SELECT name, distillery, alcohol_type, proof
+FROM bottle_templates
+WHERE search_vector @@ to_tsquery('english', 'buffalo');
+
+-- Verify RLS policies are enabled
+SELECT tablename, policyname FROM pg_policies WHERE tablename = 'bottle_templates';
 ```
 
 ## Rollback
