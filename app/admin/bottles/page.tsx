@@ -16,9 +16,11 @@ export default function AdminBottlesPage() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<BottleTemplate[]>([]);
+  const [filteredTemplates, setFilteredTemplates] = useState<BottleTemplate[]>([]);
   const [total, setTotal] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<BottleTemplate | null>(null);
+  const [searchFilter, setSearchFilter] = useState('');
   const [formData, setFormData] = useState({
     name: '',
     distillery: '',
@@ -50,10 +52,27 @@ export default function AdminBottlesPage() {
   }, [router]);
 
   async function loadTemplates() {
-    const { templates: data, total: count } = await getAllBottleTemplates(200);
+    const { templates: data, total: count } = await getAllBottleTemplates(1000);
     setTemplates(data);
+    setFilteredTemplates(data);
     setTotal(count);
   }
+
+  // Filter templates based on search
+  useEffect(() => {
+    if (!searchFilter.trim()) {
+      setFilteredTemplates(templates);
+      return;
+    }
+
+    const query = searchFilter.toLowerCase();
+    const filtered = templates.filter((t) =>
+      t.name.toLowerCase().includes(query) ||
+      t.distillery.toLowerCase().includes(query) ||
+      (t.alcohol_type && t.alcohol_type.toLowerCase().includes(query))
+    );
+    setFilteredTemplates(filtered);
+  }, [searchFilter, templates]);
 
   function resetForm() {
     setFormData({
@@ -148,17 +167,32 @@ export default function AdminBottlesPage() {
     <div className="min-h-screen bg-whiskey-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
-        <div className="flex justify-between items-center mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Bottle Templates Admin</h1>
-            <p className="text-gray-600 mt-1">Manage the searchable bottle database ({total} bottles)</p>
+        <div className="mb-8">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Bottle Templates Admin</h1>
+              <p className="text-gray-600 mt-1">
+                Manage the searchable bottle database ({filteredTemplates.length} of {total} bottles shown)
+              </p>
+            </div>
+            <button
+              onClick={() => setShowForm(!showForm)}
+              className="px-4 py-2 bg-whiskey-600 text-white rounded-md hover:bg-whiskey-700 transition-colors"
+            >
+              {showForm ? 'Cancel' : 'Add New Bottle'}
+            </button>
           </div>
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="px-4 py-2 bg-whiskey-600 text-white rounded-md hover:bg-whiskey-700 transition-colors"
-          >
-            {showForm ? 'Cancel' : 'Add New Bottle'}
-          </button>
+
+          {/* Search/Filter */}
+          <div className="max-w-md">
+            <input
+              type="text"
+              placeholder="Search bottles by name, distillery, or type..."
+              value={searchFilter}
+              onChange={(e) => setSearchFilter(e.target.value)}
+              className="w-full px-4 py-2 border border-gray-300 rounded-md text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-whiskey-500"
+            />
+          </div>
         </div>
 
         {/* Add/Edit Form */}
@@ -350,42 +384,50 @@ export default function AdminBottlesPage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {templates.map((template) => (
-                  <tr key={template.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                      {template.name}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {template.distillery}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {template.alcohol_type || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {template.proof || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {template.bottle_size || '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {template.suggested_price ? `$${template.suggested_price.toFixed(2)}` : '-'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button
-                        onClick={() => handleEdit(template)}
-                        className="text-whiskey-600 hover:text-whiskey-900 mr-4"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(template)}
-                        className="text-red-600 hover:text-red-900"
-                      >
-                        Delete
-                      </button>
+                {filteredTemplates.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
+                      {searchFilter ? 'No bottles match your search.' : 'No bottles found.'}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filteredTemplates.map((template) => (
+                    <tr key={template.id} className="hover:bg-gray-50">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                        {template.name}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {template.distillery}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {template.alcohol_type || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {template.proof || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {template.bottle_size || '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        {template.suggested_price ? `$${template.suggested_price.toFixed(2)}` : '-'}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button
+                          onClick={() => handleEdit(template)}
+                          className="text-whiskey-600 hover:text-whiskey-900 mr-4"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={() => handleDelete(template)}
+                          className="text-red-600 hover:text-red-900"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
