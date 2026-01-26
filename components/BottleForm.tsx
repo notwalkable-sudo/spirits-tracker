@@ -241,8 +241,9 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
               >
                 <option value="">Select type...</option>
                 <option value="Bourbon">Bourbon</option>
-                <option value="Scotch">Scotch</option>
                 <option value="Rye">Rye</option>
+                <option value="American Whiskey">American Whiskey</option>
+                <option value="Scotch">Scotch</option>
                 <option value="Irish Whiskey">Irish Whiskey</option>
                 <option value="Canadian Whisky">Canadian Whisky</option>
                 <option value="Japanese Whisky">Japanese Whisky</option>
