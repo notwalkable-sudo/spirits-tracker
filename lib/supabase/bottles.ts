@@ -186,9 +186,16 @@ export async function updateBottle(
       .eq('user_id', userId)
       .single();
 
-    // Upload new image if provided
+    // Handle image updates
     let imageUrl = existingBottle?.image_url;
-    if (imageFile) {
+
+    // If imageBase64 is undefined, user wants to remove the image
+    if (updates.imageBase64 === undefined && existingBottle?.image_url) {
+      // Delete old image
+      await deleteBottleImage(existingBottle.image_url);
+      imageUrl = null;
+    } else if (imageFile) {
+      // User uploaded a new image
       // Delete old image if exists
       if (existingBottle?.image_url) {
         await deleteBottleImage(existingBottle.image_url);
