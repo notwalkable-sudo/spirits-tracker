@@ -21,6 +21,9 @@ export default function AdminBottlesPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<BottleTemplate | null>(null);
   const [searchFilter, setSearchFilter] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>('');
+  const [uploading, setUploading] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     distillery: '',
@@ -87,6 +90,63 @@ export default function AdminBottlesPage() {
     });
     setEditingTemplate(null);
     setShowForm(false);
+    setImageFile(null);
+    setImagePreview('');
+  }
+
+  async function handleImageUpload(file: File) {
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const supabase = createClient();
+
+      // Create unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `template-images/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+
+      // Upload to Supabase Storage
+      const { error: uploadError } = await supabase.storage
+        .from('bottle-images')
+        .upload(fileName, file, {
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        console.error('Upload error:', uploadError);
+        alert('Failed to upload image');
+        return;
+      }
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('bottle-images')
+        .getPublicUrl(fileName);
+
+      // Update form with image URL
+      setFormData({ ...formData, image_url: publicUrl });
+      setImagePreview(URL.createObjectURL(file));
+      setImageFile(file);
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      alert('Failed to upload image');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleImageUpload(file);
+    }
+  }
+
+  function clearImage() {
+    setImageFile(null);
+    setImagePreview('');
+    setFormData({ ...formData, image_url: '' });
   }
 
   function handleEdit(template: BottleTemplate) {
@@ -101,6 +161,8 @@ export default function AdminBottlesPage() {
       image_url: template.image_url || '',
       description: template.description || '',
     });
+    setImagePreview(template.image_url || '');
+    setImageFile(null);
     setShowForm(true);
   }
 
@@ -309,15 +371,56 @@ export default function AdminBottlesPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Image URL
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Bottle Image
                   </label>
+
+                  {/* Image Preview */}
+                  {imagePreview && (
+                    <div className="mb-3 relative inline-block">
+                      <img
+                        src={imagePreview}
+                        alt="Preview"
+                        className="h-32 w-auto object-contain border border-gray-300 rounded"
+                      />
+                      <button
+                        type="button"
+                        onClick={clearImage}
+                        className="absolute -top-2 -right-2 bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center hover:bg-red-700"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Upload Button */}
+                  <div className="flex gap-2 items-center">
+                    <label className="cursor-pointer inline-flex items-center px-4 py-2 bg-whiskey-600 text-white rounded-md hover:bg-whiskey-700 transition-colors">
+                      <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                      </svg>
+                      {uploading ? 'Uploading...' : 'Upload Image'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageChange}
+                        disabled={uploading}
+                        className="hidden"
+                      />
+                    </label>
+                    <span className="text-sm text-gray-500">or enter URL below</span>
+                  </div>
+
+                  {/* Manual URL Input */}
                   <input
                     type="url"
                     value={formData.image_url}
-                    onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900"
-                    placeholder="https://example.com/image.jpg"
+                    onChange={(e) => {
+                      setFormData({ ...formData, image_url: e.target.value });
+                      setImagePreview(e.target.value);
+                    }}
+                    className="mt-2 w-full px-3 py-2 border border-gray-300 rounded-md text-gray-900 text-sm"
+                    placeholder="Or paste image URL: https://example.com/image.jpg"
                   />
                 </div>
 
