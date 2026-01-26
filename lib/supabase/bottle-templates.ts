@@ -24,15 +24,15 @@ export async function searchBottleTemplates(
   }
 
   try {
-    // Convert search query to tsquery format (simple search)
-    // Replace spaces with & for AND search
-    const tsQuery = query
-      .trim()
+    const searchTerm = query.trim();
+
+    // Try full-text search first
+    const tsQuery = searchTerm
       .split(/\s+/)
       .filter(word => word.length > 0)
       .join(' & ');
 
-    const { data, error } = await (supabase
+    const { data: ftsData, error: ftsError } = await (supabase
       .from('bottle_templates') as any)
       .select('*')
       .textSearch('search_vector', tsQuery, {
@@ -41,12 +41,34 @@ export async function searchBottleTemplates(
       })
       .limit(10);
 
-    if (error) {
-      console.error('Error searching bottle templates:', error);
+    // If full-text search succeeds and has results, return them
+    if (!ftsError && ftsData && ftsData.length > 0) {
+      return ftsData.map((template: any) => ({
+        id: template.id,
+        name: template.name,
+        distillery: template.distillery,
+        alcohol_type: template.alcohol_type,
+        proof: template.proof,
+        bottle_size: template.bottle_size,
+        suggested_price: template.suggested_price,
+        image_url: template.image_url,
+        description: template.description,
+      }));
+    }
+
+    // Fallback to ILIKE search for partial matching
+    const { data: likeData, error: likeError } = await (supabase
+      .from('bottle_templates') as any)
+      .select('*')
+      .or(`name.ilike.%${searchTerm}%,distillery.ilike.%${searchTerm}%,alcohol_type.ilike.%${searchTerm}%`)
+      .limit(10);
+
+    if (likeError) {
+      console.error('Error searching bottle templates:', likeError);
       return [];
     }
 
-    return (data || []).map((template: any) => ({
+    return (likeData || []).map((template: any) => ({
       id: template.id,
       name: template.name,
       distillery: template.distillery,
