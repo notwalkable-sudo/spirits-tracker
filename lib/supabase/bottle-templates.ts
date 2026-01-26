@@ -39,11 +39,24 @@ export async function searchBottleTemplates(
         type: 'websearch',
         config: 'english'
       })
-      .limit(10);
+      .limit(20);
 
-    // If full-text search succeeds and has results, return them
+    // If full-text search succeeds and has results, sort and return them
     if (!ftsError && ftsData && ftsData.length > 0) {
-      return ftsData.map((template: any) => ({
+      // Sort: exact matches first, then starts-with, then alphabetical
+      const sortedFtsResults = ftsData.sort((a: any, b: any) => {
+        const aName = a.name.toLowerCase();
+        const bName = b.name.toLowerCase();
+        const search = searchTerm.toLowerCase();
+
+        if (aName === search && bName !== search) return -1;
+        if (bName === search && aName !== search) return 1;
+        if (aName.startsWith(search) && !bName.startsWith(search)) return -1;
+        if (bName.startsWith(search) && !aName.startsWith(search)) return 1;
+        return aName.localeCompare(bName);
+      });
+
+      return sortedFtsResults.map((template: any) => ({
         id: template.id,
         name: template.name,
         distillery: template.distillery,
@@ -61,14 +74,32 @@ export async function searchBottleTemplates(
       .from('bottle_templates') as any)
       .select('*')
       .or(`name.ilike.%${searchTerm}%,distillery.ilike.%${searchTerm}%,alcohol_type.ilike.%${searchTerm}%`)
-      .limit(10);
+      .limit(20);
+
+    // Sort results: exact name matches first, then starts-with, then others
+    const sortedResults = (likeData || []).sort((a: any, b: any) => {
+      const aName = a.name.toLowerCase();
+      const bName = b.name.toLowerCase();
+      const search = searchTerm.toLowerCase();
+
+      // Exact match comes first
+      if (aName === search && bName !== search) return -1;
+      if (bName === search && aName !== search) return 1;
+
+      // Starts with comes second
+      if (aName.startsWith(search) && !bName.startsWith(search)) return -1;
+      if (bName.startsWith(search) && !aName.startsWith(search)) return 1;
+
+      // Otherwise alphabetical
+      return aName.localeCompare(bName);
+    });
 
     if (likeError) {
       console.error('Error searching bottle templates:', likeError);
       return [];
     }
 
-    return (likeData || []).map((template: any) => ({
+    return sortedResults.map((template: any) => ({
       id: template.id,
       name: template.name,
       distillery: template.distillery,
