@@ -349,7 +349,7 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
             </div>
 
             <p className="mt-2 text-xs text-gray-500">
-              Can't find your bottle? Fill in the form manually below.
+              Can&apos;t find your bottle? Fill in the form manually below.
             </p>
           </div>
         )}
