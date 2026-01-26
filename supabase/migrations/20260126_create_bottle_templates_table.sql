@@ -16,23 +16,39 @@ CREATE TABLE IF NOT EXISTS bottle_templates (
   CONSTRAINT template_distillery_not_empty CHECK (char_length(trim(distillery)) > 0)
 );
 
--- Add generated column for full-text search
-ALTER TABLE bottle_templates
-ADD COLUMN search_vector TSVECTOR
-GENERATED ALWAYS AS (
-  to_tsvector('english', coalesce(name, '') || ' ' || coalesce(distillery, '') || ' ' || coalesce(alcohol_type, ''))
-) STORED;
+-- Add generated column for full-text search (only if it doesn't exist)
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'bottle_templates' AND column_name = 'search_vector'
+  ) THEN
+    ALTER TABLE bottle_templates
+    ADD COLUMN search_vector TSVECTOR
+    GENERATED ALWAYS AS (
+      to_tsvector('english', coalesce(name, '') || ' ' || coalesce(distillery, '') || ' ' || coalesce(alcohol_type, ''))
+    ) STORED;
+  END IF;
+END $$;
 
--- Indexes for performance
-CREATE INDEX idx_bottle_templates_search ON bottle_templates USING GIN(search_vector);
-CREATE INDEX idx_bottle_templates_name ON bottle_templates(name);
-CREATE INDEX idx_bottle_templates_type ON bottle_templates(alcohol_type);
-CREATE INDEX idx_bottle_templates_distillery ON bottle_templates(distillery);
+-- Indexes for performance (IF NOT EXISTS available in newer PostgreSQL)
+CREATE INDEX IF NOT EXISTS idx_bottle_templates_search ON bottle_templates USING GIN(search_vector);
+CREATE INDEX IF NOT EXISTS idx_bottle_templates_name ON bottle_templates(name);
+CREATE INDEX IF NOT EXISTS idx_bottle_templates_type ON bottle_templates(alcohol_type);
+CREATE INDEX IF NOT EXISTS idx_bottle_templates_distillery ON bottle_templates(distillery);
 
 -- Enable Row Level Security
 ALTER TABLE bottle_templates ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policy: Templates are viewable by everyone (read-only)
-CREATE POLICY "Templates are viewable by everyone"
-  ON bottle_templates FOR SELECT
-  USING (true);
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE tablename = 'bottle_templates' AND policyname = 'Templates are viewable by everyone'
+  ) THEN
+    CREATE POLICY "Templates are viewable by everyone"
+      ON bottle_templates FOR SELECT
+      USING (true);
+  END IF;
+END $$;
