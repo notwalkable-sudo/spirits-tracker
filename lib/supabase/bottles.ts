@@ -117,10 +117,13 @@ export async function addBottle(
   try {
     const bottleId = uuidv4();
 
-    // Upload image if provided
+    // Upload image if provided, or use existing URL from template
     let imageUrl: string | null = null;
     if (imageFile) {
       imageUrl = await uploadBottleImage(userId, bottleId, imageFile);
+    } else if (bottle.imageBase64) {
+      // Use existing URL (e.g., from template selection)
+      imageUrl = bottle.imageBase64;
     }
 
     // Insert bottle into database
@@ -201,6 +204,9 @@ export async function updateBottle(
         await deleteBottleImage(existingBottle.image_url);
       }
       imageUrl = await uploadBottleImage(userId, bottleId, imageFile);
+    } else if (updates.imageBase64 && updates.imageBase64 !== existingBottle?.image_url) {
+      // User provided a new URL (e.g., from template selection)
+      imageUrl = updates.imageBase64;
     }
 
     // Update bottle in database
