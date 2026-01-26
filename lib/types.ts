@@ -66,6 +66,14 @@ export interface Follow {
   created_at: string;      // ISO date string
 }
 
+export interface Post {
+  id: string;              // UUID
+  user_id: string;         // Post author's user ID
+  content: string;         // Post content (max 500 chars)
+  created_at: string;      // ISO date string
+  updated_at: string;      // ISO date string
+}
+
 // ============================================================================
 // EXTENDED TYPES (with joined data)
 // ============================================================================
@@ -87,7 +95,7 @@ export interface CollectionWithBottles extends Collection {
 // ACTIVITY FEED TYPES
 // ============================================================================
 
-export type FeedItemType = 'bottle' | 'review' | 'collection';
+export type FeedItemType = 'bottle' | 'review' | 'collection' | 'post';
 
 export interface FeedItem {
   id: string;
@@ -112,4 +120,7 @@ export interface FeedItem {
   collection_name?: string;
   collection_description?: string;
   collection_is_public?: boolean;
+  // Post-specific fields
+  post_id?: string;
+  post_content?: string;
 }

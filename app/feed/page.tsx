@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { getFollowingFeed } from '@/lib/supabase/feed';
+import { createPost, deletePost, updatePost } from '@/lib/supabase/posts';
+import PostForm from '@/components/PostForm';
 import type { FeedItem } from '@/lib/types';
 
 export default function FeedPage() {
@@ -25,6 +27,36 @@ export default function FeedPage() {
     const items = await getFollowingFeed(user.id);
     setFeedItems(items);
     setLoading(false);
+  };
+
+  const handleCreatePost = async (content: string) => {
+    if (!user) return;
+
+    const post = await createPost(user.id, content);
+    if (post) {
+      // Reload the feed to show the new post
+      await loadFeed();
+    }
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    if (!user) return;
+
+    const success = await deletePost(postId, user.id);
+    if (success) {
+      // Reload the feed to remove the deleted post
+      await loadFeed();
+    }
+  };
+
+  const handleEditPost = async (postId: string, content: string) => {
+    if (!user) return;
+
+    const success = await updatePost(postId, user.id, content);
+    if (success) {
+      // Reload the feed to show updated post
+      await loadFeed();
+    }
   };
 
   const formatDate = (dateString: string) => {
@@ -205,6 +237,57 @@ export default function FeedPage() {
       );
     }
 
+    if (item.type === 'post') {
+      const isOwnPost = user?.id === item.user_id;
+
+      return (
+        <div key={item.id} className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 hover:shadow-md transition-shadow">
+          {/* Header */}
+          <div className="flex items-center gap-3 mb-3">
+            <div className="w-10 h-10 rounded-full bg-whiskey-100 flex items-center justify-center">
+              <span className="text-whiskey-700 font-semibold">{userInitial}</span>
+            </div>
+            <div className="flex-1">
+              <p className="text-sm">
+                <span className="font-semibold text-gray-900">{item.username}</span>
+              </p>
+              <p className="text-xs text-gray-500">{formatDate(item.created_at)}</p>
+            </div>
+            {isOwnPost && (
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    const newContent = prompt('Edit post:', item.post_content);
+                    if (newContent && newContent.trim() && item.post_id) {
+                      handleEditPost(item.post_id, newContent);
+                    }
+                  }}
+                  className="text-sm text-gray-600 hover:text-whiskey-600"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirm('Delete this post?') && item.post_id) {
+                      handleDeletePost(item.post_id);
+                    }
+                  }}
+                  className="text-sm text-red-600 hover:text-red-700"
+                >
+                  Delete
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Post Content */}
+          <div className="pl-13">
+            <p className="text-gray-900 whitespace-pre-wrap">{item.post_content}</p>
+          </div>
+        </div>
+      );
+    }
+
     return null;
   };
 
@@ -237,6 +320,9 @@ export default function FeedPage() {
 
       {/* Feed Content */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Post Form */}
+        <PostForm onSubmit={handleCreatePost} />
+
         {feedItems.length === 0 ? (
           <div className="text-center py-12 bg-white rounded-lg shadow-sm">
             <svg

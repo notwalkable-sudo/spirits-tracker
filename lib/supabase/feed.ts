@@ -28,6 +28,10 @@ export async function getFollowingFeed(userId: string): Promise<FeedItem[]> {
     }
 
     const followingIds = follows.map((f: any) => f.following_id);
+    // Include current user's own posts in feed
+    if (!followingIds.includes(userId)) {
+      followingIds.push(userId);
+    }
     console.log('Following user IDs:', followingIds);
 
     // Fetch bottles from followed users (without join to avoid schema cache issues)
@@ -165,6 +169,44 @@ export async function getFollowingFeed(userId: string): Promise<FeedItem[]> {
           collection_name: collection.name,
           collection_description: collection.description,
           collection_is_public: collection.is_public,
+        });
+      });
+    }
+
+    // Fetch posts from followed users
+    const { data: posts, error: postsError } = await (supabase
+      .from('posts') as any)
+      .select('*')
+      .in('user_id', followingIds)
+      .order('created_at', { ascending: false })
+      .limit(20);
+
+    if (postsError) {
+      console.error('Error fetching posts:', postsError);
+    } else if (posts) {
+      // Fetch user profiles
+      const postUserIds = [...new Set(posts.map((p: any) => p.user_id))];
+      const { data: postProfiles } = await (supabase
+        .from('profiles') as any)
+        .select('*')
+        .in('id', postUserIds);
+
+      const profilesMap = new Map();
+      (postProfiles || []).forEach((p: any) => {
+        profilesMap.set(p.id, p);
+      });
+
+      posts.forEach((post: any) => {
+        const profile = profilesMap.get(post.user_id);
+        feedItems.push({
+          id: `post-${post.id}`,
+          type: 'post',
+          user_id: post.user_id,
+          username: profile?.username || 'Unknown',
+          user_avatar: profile?.avatar_url,
+          created_at: post.created_at,
+          post_id: post.id,
+          post_content: post.content,
         });
       });
     }
