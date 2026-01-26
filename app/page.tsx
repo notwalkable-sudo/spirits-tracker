@@ -139,7 +139,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">My Collection</h1>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">My Bottles</h1>
               <div className="flex items-center gap-4 text-sm text-gray-600 flex-wrap">
                 <span>
                   {bottles.length} {bottles.length === 1 ? 'bottle' : 'bottles'}
@@ -211,7 +211,7 @@ export default function Home() {
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                   </svg>
-                  Collection
+                  Bottles
                 </span>
               </button>
             </nav>
@@ -225,7 +225,7 @@ export default function Home() {
           <div className="flex items-center justify-center py-12">
             <div className="text-center">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-whiskey-600 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Loading your collection...</p>
+              <p className="mt-4 text-gray-600">Loading your bottles...</p>
             </div>
           </div>
         ) : viewMode === 'dashboard' ? (
