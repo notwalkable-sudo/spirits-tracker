@@ -3,6 +3,7 @@
 import React from 'react';
 import { Bottle } from '@/lib/types';
 import { formatDateForDisplay } from '@/lib/utils';
+import RatingStars from './RatingStars';
 
 interface BottleCardProps {
   bottle: Bottle;
@@ -87,7 +88,7 @@ export default function BottleCard({ bottle, onEdit, onDelete, onAddToCollection
           {bottle.rating && (
             <div className="flex justify-between items-center text-sm">
               <span className="text-gray-500">Rating:</span>
-              <span className="font-semibold text-whiskey-600">{bottle.rating}/10 ⭐</span>
+              <RatingStars rating={bottle.rating} size="sm" />
             </div>
           )}
         </div>

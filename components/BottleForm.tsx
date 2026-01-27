@@ -175,8 +175,8 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
       newErrors.purchaseDate = 'Purchase date is required';
     }
 
-    if (formData.rating && (isNaN(Number(formData.rating)) || Number(formData.rating) < 1 || Number(formData.rating) > 10)) {
-      newErrors.rating = 'Rating must be between 1 and 10';
+    if (formData.rating && (isNaN(Number(formData.rating)) || Number(formData.rating) < 0 || Number(formData.rating) > 100)) {
+      newErrors.rating = 'Rating must be between 0 and 100';
     }
 
     setErrors(newErrors);
@@ -497,28 +497,24 @@ export default function BottleForm({ isOpen, onClose, onSubmit, bottle }: Bottle
 
             <div>
               <label htmlFor="rating" className="block text-sm font-medium text-gray-700 mb-1">
-                Rating (1-10)
+                Rating (0-100)
               </label>
-              <select
+              <input
+                type="number"
                 id="rating"
+                min="0"
+                max="100"
+                step="1"
                 value={formData.rating}
                 onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
                 className={`w-full px-3 py-2 border rounded-md shadow-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-whiskey-500 focus:border-whiskey-500 ${
                   errors.rating ? 'border-red-500' : 'border-gray-300'
                 }`}
-              >
-                <option value="">Not rated</option>
-                <option value="1">1 - Poor</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5 - Average</option>
-                <option value="6">6</option>
-                <option value="7">7</option>
-                <option value="8">8</option>
-                <option value="9">9</option>
-                <option value="10">10 - Excellent</option>
-              </select>
+                placeholder="0-100"
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                90-100: Gold ⭐ | 80-89: Silver ⭐ | 70-79: Bronze ⭐
+              </p>
               {errors.rating && <p className="mt-1 text-sm text-red-600">{errors.rating}</p>}
             </div>
           </div>
